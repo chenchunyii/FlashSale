@@ -8,27 +8,26 @@ namespace FlashSale.Infrastructure.Repositories
 {
     public class LastNameRepository : ILastNameRepository
     {
-        private readonly IDbConnection _db;
+        private readonly IDbConnection _conn;
 
         public LastNameRepository(
-            IDbConnection db
+            IDbConnection conn
         )
         {
-            _db = db;
+            _conn = conn;
         }
 
-        public async Task AddLastName(List<LastNameEntity> entities)
+        public async Task AddLastNameAsync(List<LastNameEntity> entities)
         {
-            if (_db.State != ConnectionState.Open)
-                _db.Open();
+            if (_conn.State != ConnectionState.Open)
+                _conn.Open();
 
-            using var transaction = _db.BeginTransaction();
-
-            var sb = new StringBuilder("INSERT INTO last_name (Name) VALUES ");
-            var parameters = new DynamicParameters();
+            using var transaction = _conn.BeginTransaction();
 
             foreach (var chunk in entities.Chunk(1000))
             {
+                var sb = new StringBuilder("INSERT INTO last_name (Name) VALUES ");
+                var parameters = new DynamicParameters();
                 for (var i = 0; i < chunk.Length; i++)
                 {
                     if (i > 0)
@@ -39,10 +38,31 @@ namespace FlashSale.Infrastructure.Repositories
                 }
 
                 var sql = sb.ToString();
-                await _db.ExecuteAsync(sql, parameters, transaction, commandTimeout: 120);
+                await _conn.ExecuteAsync(sql, parameters, transaction, commandTimeout: 120);
             }
 
             transaction.Commit();
+        }
+
+        public async Task<IReadOnlyList<LastNameEntity>> GetAllByKeysetAsync(long id, int limit)
+        {
+            var sql =
+                """
+                    SELECT
+                        Id, Name
+                    FROM
+                        last_name
+                    WHERE
+                        Id > @Id
+                    ORDER BY
+                        Id
+                    LIMIT
+                        @Limit
+                    ;
+                """;
+
+            var result = await _conn.QueryAsync<LastNameEntity>(sql, new { Id = id, Limit = limit });
+            return result.AsList();
         }
     }
 }

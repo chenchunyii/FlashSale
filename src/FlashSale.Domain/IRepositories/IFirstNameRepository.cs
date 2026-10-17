@@ -6,6 +6,10 @@ namespace FlashSale.Domain.IRepositories
     {
         Task InsertAsync(List<FirstNameEntity> entities);
         Task InsertOneByOneAsync(List<FirstNameEntity> entities);
-        Task<IEnumerable<FirstNameEntity>> GetAllAsync();
+        Task<long> GetFirstNameCountAsync();
+        Task<IReadOnlyList<FirstNameEntity>> GetPageByOffsetAsync(long offset, int limit);
+        Task<IReadOnlyList<FirstNameEntity>> GetPageByKeysetAsync(long id, int limit);
+        IAsyncEnumerable<FirstNameEntity> GetAllByUnbufferedAsync();
+        Task<IReadOnlyList<FirstNameEntity>> GetAllBySlowCaseAsync();
     }
 }

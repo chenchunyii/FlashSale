@@ -4,6 +4,7 @@ namespace FlashSale.Domain.IRepositories
 {
     public interface ILastNameRepository
     {
-        Task AddLastName(List<LastNameEntity> entities);
+        Task AddLastNameAsync(List<LastNameEntity> entities);
+        Task<IReadOnlyList<LastNameEntity>> GetAllByKeysetAsync(long id, int limit);
     }
 }

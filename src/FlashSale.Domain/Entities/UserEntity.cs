@@ -1,11 +1,9 @@
 namespace FlashSale.Domain.Entities
 {
-    public class UserEntity
+    public class UserEntity : BaseEntity
     {
         public long Id { get; set; }
         public string Email { get; set; } = null!;
         public string Name { get; set; } = null!;
-        public DateTime CreatedAt { get; set; }
-        public DateTime UpdatedAt { get; set; }
     }
 }

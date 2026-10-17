@@ -26,7 +26,7 @@ namespace FlashSale.Application
 
         public async Task<GetAllFirstNameResponseDto> GetAllAsync()
         {
-            var names = await _firstNameDomain.GetAllFirstName();
+            var names = await _firstNameDomain.GetAllByKeysetAsync();
 
             return new GetAllFirstNameResponseDto()
             {

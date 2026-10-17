@@ -26,7 +26,7 @@ namespace FlashSale.Api.Controllers
         }
 
         [HttpPost]
-        public async Task AddFirstName(List<AddFirstNameRequest> request)
+        public async Task<IActionResult> AddFirstName(List<AddFirstNameRequest> request)
         {
             var dtos = _mapper.Map<List<AddFirstNameRequestDto>>(request);
 
@@ -36,6 +36,7 @@ namespace FlashSale.Api.Controllers
 
             _logger.LogInformation("匯入 {Count} 筆，耗時 {Ms} ms，{Rate:F0} 筆/秒",
                 request.Count, sw.ElapsedMilliseconds, request.Count / sw.Elapsed.TotalSeconds);
+            return Ok();
         }
 
         [HttpGet]

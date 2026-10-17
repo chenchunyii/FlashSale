@@ -1,4 +1,5 @@
 using System.Data;
+using Dapper;
 using FlashSale.Domain.IRepositories;
 using FlashSale.Infrastructure.Repositories;
 using Microsoft.Extensions.Configuration;
@@ -13,6 +14,7 @@ namespace FlashSale.Infrastructure
             this IServiceCollection services,
             IConfiguration config)
         {
+            DefaultTypeMap.MatchNamesWithUnderscores = true;
             var connectionString = config.GetConnectionString("FlashSale")
                 ?? throw new InvalidCastException("缺少 Connection String");
 
@@ -21,6 +23,7 @@ namespace FlashSale.Infrastructure
             );
             services.AddScoped<IFirstNameRepository, FirstNameRepository>();
             services.AddScoped<ILastNameRepository, LastNameRepository>();
+            services.AddScoped<IUserRepository, UserRepository>();
 
             return services;
         }

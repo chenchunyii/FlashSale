@@ -21,9 +21,42 @@ namespace FlashSale.Domain
             await _firstNameRepository.InsertAsync(distinct);
         }
 
-        public async Task<List<FirstNameEntity>> GetAllFirstName()
+        public async Task<IReadOnlyList<FirstNameEntity>> GetAllBySlowCaseAsync()
         {
-            return (await _firstNameRepository.GetAllAsync()).ToList();
+            return await _firstNameRepository.GetAllBySlowCaseAsync();
+        }
+
+        public async Task<IReadOnlyList<FirstNameEntity>> GetAllByOffsetAsync()
+        {
+            var results = new List<FirstNameEntity>();
+            var offset = 0;
+            var limit = 1000;
+            while (true)
+            {
+                var data = await _firstNameRepository.GetPageByOffsetAsync(offset, limit);
+                offset += limit;
+                results.AddRange(data);
+                if (data.Count < limit) return results;
+            }
+        }
+
+        public async Task<IReadOnlyList<FirstNameEntity>> GetAllByKeysetAsync()
+        {
+            var results = new List<FirstNameEntity>();
+            long lastId = 0;
+            var limit = 1000;
+            while (true)
+            {
+                var data = await _firstNameRepository.GetPageByKeysetAsync(lastId, limit);
+                results.AddRange(data);
+                if (data.Count < limit) return results;
+                lastId = data[^1].Id;
+            }
+        }
+
+        public async Task<IReadOnlyList<FirstNameEntity>> GetAllByUnbufferedAsync()
+        {
+            throw new Exception("This method not support.");
         }
     }
 }

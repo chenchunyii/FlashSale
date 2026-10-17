@@ -19,7 +19,7 @@ namespace FlashSale.Domain
 
             var distinct = eneities.DistinctBy(e => e.Name).ToList();
 
-            await _lastNameRepository.AddLastName(distinct);
+            await _lastNameRepository.AddLastNameAsync(distinct);
         }
     }
 }

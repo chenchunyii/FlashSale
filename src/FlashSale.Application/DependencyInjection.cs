@@ -11,6 +11,8 @@ namespace FlashSale.Application
             services.AddScoped<FirstNameDomain>();
             services.AddScoped<LastNameApplication>();
             services.AddScoped<LastNameDoman>();
+            services.AddScoped<UserApplication>();
+            services.AddScoped<UserDomain>();
             return services;
         }
     }
