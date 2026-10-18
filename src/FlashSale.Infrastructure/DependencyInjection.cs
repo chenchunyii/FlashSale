@@ -24,6 +24,7 @@ namespace FlashSale.Infrastructure
             services.AddScoped<IFirstNameRepository, FirstNameRepository>();
             services.AddScoped<ILastNameRepository, LastNameRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IOrderRepository, OrderRepository>();
 
             return services;
         }

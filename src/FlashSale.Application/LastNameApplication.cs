@@ -8,11 +8,11 @@ namespace FlashSale.Application
     public class LastNameApplication
     {
         private readonly IMapper _mapper;
-        private readonly LastNameDoman _lastNameDoman;
+        private readonly LastNameDomain _lastNameDoman;
 
         public LastNameApplication(
             IMapper mapper,
-            LastNameDoman lastNameDoman
+            LastNameDomain lastNameDoman
         )
         {
             _mapper = mapper;

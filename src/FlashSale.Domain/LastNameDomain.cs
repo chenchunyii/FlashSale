@@ -3,10 +3,10 @@ using FlashSale.Domain.IRepositories;
 
 namespace FlashSale.Domain
 {
-    public class LastNameDoman
+    public class LastNameDomain
     {
         private readonly ILastNameRepository _lastNameRepository;
-        public LastNameDoman(
+        public LastNameDomain(
             ILastNameRepository lastNameRepository
         )
         {
