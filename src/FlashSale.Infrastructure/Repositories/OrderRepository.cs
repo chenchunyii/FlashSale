@@ -1,45 +1,48 @@
 using System.Data;
+using System.Data.Common;
 using Dapper;
 using FlashSale.Domain.Entities;
-using FlashSale.Domain.Enums;
-using FlashSale.Domain.IRepositories;
+using FlashSale.Domain.Repositories;
 using FlashSale.Domain.Models;
 
 namespace FlashSale.Infrastructure.Repositories
 {
     public class OrderRepository : IOrderRepository
     {
-        private readonly IDbConnection _conn;
+        private readonly DbConnection _conn;
 
         public OrderRepository
         (
-            IDbConnection conn
+            DbConnection conn
         )
         {
             _conn = conn;
         }
 
-        public async Task<FlashSaleDetail?> FlashSaleAsync(OrderEntity entity)
+        public async Task<long?> CreateFlashSaleOrderAsync(OrderEntity entity, CancellationToken ct)
         {
-            if (_conn.State != ConnectionState.Open) _conn.Open();
+            if (_conn.State != ConnectionState.Open) await _conn.OpenAsync(ct);
 
-            using var transaction = _conn.BeginTransaction();
+            await using var transaction = await _conn.BeginTransactionAsync(ct);
 
-            var isDecreased = await TryDecreaseStockAsync(entity, transaction);
+            var isDecreased = await TryDecreaseStockAsync(entity, transaction, ct);
             if (!isDecreased)
             {
-                transaction.Rollback();
+                await transaction.RollbackAsync();
                 return null;
             }
 
-            long orderId = await InsertAsync(entity, transaction);
+            long orderId = await InsertAsync(entity, transaction, ct);
 
-            transaction.Commit();
-
-            return await GetOrderDetailAsync(orderId);
+            await transaction.CommitAsync();
+            return orderId;
         }
 
-        private async Task<FlashSaleDetail> GetOrderDetailAsync(long orderId)
+        public async Task<FlashSaleDetail> GetOrderDetailAsync
+        (
+            long orderId,
+            CancellationToken ct
+        )
         {
             var sql =
                     """
@@ -66,10 +69,15 @@ namespace FlashSale.Infrastructure.Repositories
             var parameters = new DynamicParameters();
             parameters.Add("@id", orderId);
 
-            return await _conn.QuerySingleAsync<FlashSaleDetail>(sql, parameters);
+            var command = new CommandDefinition(sql, parameters, cancellationToken: ct);
+            return await _conn.QuerySingleAsync<FlashSaleDetail>(command);
         }
 
-        private async Task<long> InsertAsync(OrderEntity entity, IDbTransaction transaction)
+        private async Task<long> InsertAsync(
+            OrderEntity entity,
+            IDbTransaction transaction,
+            CancellationToken ct
+        )
         {
             var sql =
                     """
@@ -92,10 +100,17 @@ namespace FlashSale.Infrastructure.Repositories
             parameters.Add("ProductId", entity.ProductId);
             parameters.Add("Quantity", entity.Quantity);
             parameters.Add("Status", entity.Status);
-            return await _conn.ExecuteScalarAsync<long>(sql, parameters, transaction: transaction);
+
+            var command = new CommandDefinition(sql, parameters, transaction: transaction, cancellationToken: ct);
+            return await _conn.ExecuteScalarAsync<long>(command);
         }
 
-        private async Task<bool> TryDecreaseStockAsync(OrderEntity entity, IDbTransaction transaction)
+        private async Task<bool> TryDecreaseStockAsync
+        (
+            OrderEntity entity,
+            IDbTransaction transaction,
+            CancellationToken ct
+        )
         {
             var sql =
                     """
@@ -111,7 +126,8 @@ namespace FlashSale.Infrastructure.Repositories
             var parameters = new DynamicParameters();
             parameters.Add("@ProductId", entity.ProductId);
             parameters.Add("@Quantity", entity.Quantity);
-            int rows = await _conn.ExecuteAsync(sql, parameters, transaction: transaction);
+            var command = new CommandDefinition(sql, parameters, transaction: transaction, cancellationToken: ct);
+            int rows = await _conn.ExecuteAsync(command);
             return rows > 0;
         }
     }

@@ -1,17 +1,18 @@
 using System.Data;
+using System.Data.Common;
 using System.Text;
 using Dapper;
 using FlashSale.Domain.Entities;
-using FlashSale.Domain.IRepositories;
+using FlashSale.Domain.Repositories;
 
 namespace FlashSale.Infrastructure.Repositories
 {
     public class LastNameRepository : ILastNameRepository
     {
-        private readonly IDbConnection _conn;
+        private readonly DbConnection _conn;
 
         public LastNameRepository(
-            IDbConnection conn
+            DbConnection conn
         )
         {
             _conn = conn;

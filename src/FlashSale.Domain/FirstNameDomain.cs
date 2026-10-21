@@ -1,5 +1,5 @@
 using FlashSale.Domain.Entities;
-using FlashSale.Domain.IRepositories;
+using FlashSale.Domain.Repositories;
 
 namespace FlashSale.Domain
 {

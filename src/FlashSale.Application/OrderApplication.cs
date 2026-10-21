@@ -20,10 +20,14 @@ namespace FlashSale.Application
             _orderDomain = orderDomain;
         }
 
-        public async Task<FlashSaleResponseDto?> FlashSaleAsync(FlashSaleRequestDto request)
+        public async Task<FlashSaleResponseDto?> FlashSaleAsync
+        (
+            FlashSaleRequestDto request,
+            CancellationToken ct
+        )
         {
             var entity = _mapper.Map<OrderEntity>(request);
-            var result = await _orderDomain.FlashSaleAsync(entity);
+            var result = await _orderDomain.FlashSaleAsync(entity, ct);
             return _mapper.Map<FlashSaleResponseDto>(result);
         }
     }

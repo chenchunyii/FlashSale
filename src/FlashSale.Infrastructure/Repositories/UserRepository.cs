@@ -1,17 +1,18 @@
 using System.Data;
+using System.Data.Common;
 using System.Text;
 using Dapper;
 using FlashSale.Domain.Entities;
-using FlashSale.Domain.IRepositories;
+using FlashSale.Domain.Repositories;
 
 namespace FlashSale.Infrastructure.Repositories
 {
     public class UserRepository : IUserRepository
     {
-        private readonly IDbConnection _conn;
+        private readonly DbConnection _conn;
 
         public UserRepository(
-            IDbConnection conn
+            DbConnection conn
         )
         {
             _conn = conn;

@@ -3,15 +3,15 @@ using System.Data.Common;
 using System.Text;
 using Dapper;
 using FlashSale.Domain.Entities;
-using FlashSale.Domain.IRepositories;
+using FlashSale.Domain.Repositories;
 
 namespace FlashSale.Infrastructure.Repositories
 {
     public class FirstNameRepository : IFirstNameRepository
     {
-        private readonly IDbConnection _conn;
+        private readonly DbConnection _conn;
         public FirstNameRepository(
-            IDbConnection conn
+            DbConnection conn
         )
         {
             _conn = conn;
@@ -121,8 +121,8 @@ namespace FlashSale.Infrastructure.Repositories
                         first_name
                     ;
                 """;
-            var conn = (DbConnection)_conn;
-            return conn.QueryUnbufferedAsync<FirstNameEntity>(sql, commandTimeout: 600);
+
+            return _conn.QueryUnbufferedAsync<FirstNameEntity>(sql, commandTimeout: 600);
         }
 
         public async Task<IReadOnlyList<FirstNameEntity>> GetAllBySlowCaseAsync()

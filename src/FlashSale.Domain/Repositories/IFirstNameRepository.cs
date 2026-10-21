@@ -1,6 +1,6 @@
 using FlashSale.Domain.Entities;
 
-namespace FlashSale.Domain.IRepositories
+namespace FlashSale.Domain.Repositories
 {
     public interface IFirstNameRepository
     {

@@ -27,10 +27,10 @@ namespace FlashSale.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> FlashSale(FlashSaleRequest request)
+        public async Task<IActionResult> FlashSale(FlashSaleRequest request, CancellationToken ct)
         {
             var dto = _mapper.Map<FlashSaleRequestDto>(request);
-            var response = await _orderApplication.FlashSaleAsync(dto);
+            var response = await _orderApplication.FlashSaleAsync(dto, ct);
             if (response is null)
                 return Conflict("商品已售完");
             var result = _mapper.Map<FlashSaleResponse>(response);
