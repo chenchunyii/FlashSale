@@ -1,33 +1,44 @@
+using AutoMapper;
+using FlashSale.Application.Dtos;
+using FlashSale.Domain;
 using FlashSale.Domain.Entities;
-using FlashSale.Domain.Enums;
 using FlashSale.Domain.Repositories;
-using FlashSale.Domain.Models;
 using Microsoft.Extensions.Logging;
 
-namespace FlashSale.Domain
+namespace FlashSale.Application
 {
-    public class OrderDomain
+    public class OrderApplication
     {
-        private readonly ILogger<OrderDomain> _logger;
+        private readonly IMapper _mapper;
+        private readonly ILogger<OrderApplication> _logger;
         private readonly IOrderRepository _orderRepository;
         private readonly IStockCacheRepository _stockCacheRepository;
+        private readonly OrderDomain _orderDomain;
 
-        public OrderDomain
+        public OrderApplication
         (
-            ILogger<OrderDomain> logger,
+            IMapper mapper,
+            ILogger<OrderApplication> logger,
             IOrderRepository orderRepository,
-            IStockCacheRepository stockCacheRepository
+            IStockCacheRepository stockCacheRepository,
+            OrderDomain orderDomain
         )
         {
+            _mapper = mapper;
             _logger = logger;
             _orderRepository = orderRepository;
             _stockCacheRepository = stockCacheRepository;
+            _orderDomain = orderDomain;
         }
 
-        public async Task<FlashSaleDetail?> FlashSaleAsync(OrderEntity entity, CancellationToken ct)
+        public async Task<FlashSaleResponseDto?> FlashSaleAsync
+        (
+            FlashSaleRequestDto request,
+            CancellationToken ct
+        )
         {
-            entity.Quantity = 1;
-            entity.Status = OrderStatusEnum.Pending;
+            OrderEntity entity = _orderDomain.CreateFlashSale(request.UserId, request.ProductId);
+
             var isDecreased = await _stockCacheRepository.TryDecreaseStockAsync(entity.ProductId, entity.Quantity);
             if (!isDecreased) return null;
 
@@ -48,7 +59,9 @@ namespace FlashSale.Domain
                 return null;
             }
 
-            return await _orderRepository.GetOrderDetailAsync(orderId.Value, ct);
+            var detail = await _orderRepository.GetOrderDetailAsync(orderId.Value, ct);
+
+            return _mapper.Map<FlashSaleResponseDto>(detail);
         }
 
         private async Task CompensateStockAsync(OrderEntity entity)

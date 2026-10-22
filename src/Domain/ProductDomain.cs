@@ -1,4 +1,3 @@
-using AutoMapper;
 using FlashSale.Domain.Entities;
 using FlashSale.Domain.Models;
 using FlashSale.Domain.Repositories;
