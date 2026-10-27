@@ -9,6 +9,7 @@ namespace FlashSale.Application.Dtos
         public int Quantity { get; set; }
         public decimal Price { get; set; }
         public OrderStatusEnum Status { get; set; }
+        public Guid EventId { get; set; }
         public DateTime UpdatedAt { get; set; }
     }
 }

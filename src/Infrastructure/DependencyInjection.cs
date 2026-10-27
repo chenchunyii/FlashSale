@@ -1,6 +1,8 @@
 using System.Data.Common;
 using Dapper;
+using FlashSale.Application.Abstractions;
 using FlashSale.Domain.Repositories;
+using FlashSale.Infrastructure.Messages;
 using FlashSale.Infrastructure.Repositories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,21 @@ namespace FlashSale.Infrastructure
             var redisConnectionString = config.GetConnectionString("Redis")
                 ?? throw new InvalidOperationException("Redis 缺少 Connection String");
 
+            services.AddOptions<KafkaProducerOption>()
+                .Bind(config.GetSection(KafkaProducerOption.SectionName))
+                .Validate(o => !string.IsNullOrWhiteSpace(o.BootstrapServers), "Kafka:BootstrapServers 未設定")
+                .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.StockCompensation), "Kafka:Topic.StockCompensation 未設定")
+                .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.OrderCreated), "Kafka:Topic.OrderCreated 未設定")
+                .ValidateOnStart();
+            services.AddOptions<KafkaConsumerOption>()
+                .Bind(config.GetSection(KafkaConsumerOption.SectionName))
+                .Validate(o => !string.IsNullOrWhiteSpace(o.BootstrapServers), "Kafka:BootstrapServers 未設定")
+                .Validate(o => !string.IsNullOrWhiteSpace(o.ConsumerGroupId), "Kafka:ConsumerGroupId 未設定")
+                .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.StockCompensation), "Kafka:Topic.StockCompensation 未設定")
+                .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.OrderCreated), "Kafka:Topic.OrderCreated 未設定")
+                .ValidateOnStart();
+
+            services.AddSingleton<IEventPublisher, EventPublish>();
             services.AddSingleton<IConnectionMultiplexer>(
                 _ => ConnectionMultiplexer.Connect(redisConnectionString)
             );

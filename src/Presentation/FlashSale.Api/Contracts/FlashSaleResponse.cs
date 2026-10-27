@@ -10,5 +10,6 @@ namespace FlashSale.Api.Contracts
         public decimal Price { get; set; }
         public OrderStatusEnum Status { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public Guid EventId { get; set; }
     }
 }

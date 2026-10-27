@@ -1,7 +1,10 @@
 using AutoMapper;
+using FlashSale.Application.Abstractions;
 using FlashSale.Application.Dtos;
+using FlashSale.Application.Messages;
 using FlashSale.Domain;
 using FlashSale.Domain.Entities;
+using FlashSale.Domain.Enums;
 using FlashSale.Domain.Repositories;
 using Microsoft.Extensions.Logging;
 
@@ -14,6 +17,7 @@ namespace FlashSale.Application
         private readonly IOrderRepository _orderRepository;
         private readonly IStockCacheRepository _stockCacheRepository;
         private readonly OrderDomain _orderDomain;
+        private readonly IEventPublisher _eventPublisher;
 
         public OrderApplication
         (
@@ -21,7 +25,8 @@ namespace FlashSale.Application
             ILogger<OrderApplication> logger,
             IOrderRepository orderRepository,
             IStockCacheRepository stockCacheRepository,
-            OrderDomain orderDomain
+            OrderDomain orderDomain,
+            IEventPublisher eventPublisher
         )
         {
             _mapper = mapper;
@@ -29,53 +34,50 @@ namespace FlashSale.Application
             _orderRepository = orderRepository;
             _stockCacheRepository = stockCacheRepository;
             _orderDomain = orderDomain;
+            _eventPublisher = eventPublisher;
         }
 
-        public async Task<FlashSaleResponseDto?> FlashSaleAsync
-        (
-            FlashSaleRequestDto request,
-            CancellationToken ct
-        )
+        public async Task<FlashSaleResponseDto> FlashSaleAsync(FlashSaleRequestDto request)
         {
             OrderEntity entity = _orderDomain.CreateFlashSale(request.UserId, request.ProductId);
-
+            var response = _mapper.Map<FlashSaleResponseDto>(entity);
             var isDecreased = await _stockCacheRepository.TryDecreaseStockAsync(entity.ProductId, entity.Quantity);
-            if (!isDecreased) return null;
+            if (!isDecreased)
+            {
+                response.Status = OrderStatusEnum.Cancel;
+                return response;
+            }
 
-            long? orderId;
+            var partitionKey = entity.UserId.ToString();
+            var message = _mapper.Map<OrderCreatedEvent>(entity);
+            message.EventId = Guid.NewGuid();
+            response.EventId = message.EventId;
+
             try
             {
-                orderId = await _orderRepository.CreateFlashSaleOrderAsync(entity, ct);
-            }
-            catch
-            {
-                await CompensateStockAsync(entity);
-                throw;
-            }
-
-            if (orderId is null)
-            {
-                await CompensateStockAsync(entity);
-                return null;
-            }
-
-            var detail = await _orderRepository.GetOrderDetailAsync(orderId.Value, ct);
-
-            return _mapper.Map<FlashSaleResponseDto>(detail);
-        }
-
-        private async Task CompensateStockAsync(OrderEntity entity)
-        {
-            try
-            {
-                await _stockCacheRepository.IncreaseStockAsync(entity.ProductId, entity.Quantity);
+                await _eventPublisher.PublishAsync(partitionKey, message, CancellationToken.None);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "庫存補償失敗 ProductId={ProductId} Quantity={Quantity} UserId={UserId}",
+                _logger.LogError(ex, "Kafka 訊息發送失敗 ProductId={ProductId} Quantity={Quantity} UserId={UserId}",
                     entity.ProductId, entity.Quantity, entity.UserId);
+                await CompensateStockAsync(message);
+                throw;
+            }
 
-                // 之後：送進 Kafka 等待重試
+            return response;
+        }
+
+        private async Task CompensateStockAsync(OrderCreatedEvent message)
+        {
+            try
+            {
+                await _stockCacheRepository.IncreaseStockAsync(message.ProductId, message.Quantity);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogCritical(ex, "庫存補償失敗，需要人工補救 ProductId={ProductId} Quantity={Quantity} UserId={UserId}",
+                    message.ProductId, message.Quantity, message.UserId);
             }
         }
     }
