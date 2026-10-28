@@ -14,6 +14,7 @@ namespace FlashSale.Application.Mappings
             CreateMap<FlashSaleDetail, FlashSaleResponseDto>();
             CreateMap<OrderEntity, FlashSaleResponseDto>();
             CreateMap<OrderEntity, OrderCreatedEvent>();
+            CreateMap<OrderCreatedEvent, OrderEntity>();
         }
     }
 }

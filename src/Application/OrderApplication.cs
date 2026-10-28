@@ -80,5 +80,26 @@ namespace FlashSale.Application
                     message.ProductId, message.Quantity, message.UserId);
             }
         }
+
+        public async Task ProcessOrderCreatedAsync(OrderCreatedEvent message, CancellationToken ct)
+        {
+            var entity = _mapper.Map<OrderEntity>(message);
+            entity.Status = OrderStatusEnum.Pending;
+            var result = await _orderRepository.CreateFlashSaleOrderAsync(entity, ct);
+
+            switch (result)
+            {
+                case CreateOrderResultEnum.Created:
+                    _logger.LogInformation("成功建立訂單，訂單編號{EventId}", message.EventId);
+                    break;
+                case CreateOrderResultEnum.Duplicate:
+                    _logger.LogDebug("重複建立訂單，訂單編號：{EventId}", entity.EventId);
+                    break;
+                case CreateOrderResultEnum.OutOfStock:
+                    _logger.LogError("Redis 與 DB 庫存對不上，訂單編號：{EventId}", entity.EventId);
+                    await CompensateStockAsync(message);
+                    break;
+            }
+        }
     }
 }

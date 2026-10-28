@@ -32,10 +32,12 @@ namespace FlashSale.Infrastructure
             services.AddOptions<KafkaConsumerOption>()
                 .Bind(config.GetSection(KafkaConsumerOption.SectionName))
                 .Validate(o => !string.IsNullOrWhiteSpace(o.BootstrapServers), "Kafka:BootstrapServers 未設定")
-                .Validate(o => !string.IsNullOrWhiteSpace(o.ConsumerGroupId), "Kafka:ConsumerGroupId 未設定")
+                .Validate(o => !string.IsNullOrWhiteSpace(o.GroupId), "Kafka:GroupId 未設定")
                 .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.StockCompensation), "Kafka:Topic.StockCompensation 未設定")
                 .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.OrderCreated), "Kafka:Topic.OrderCreated 未設定")
                 .ValidateOnStart();
+
+            services.AddHostedService<OrderCreatedConsumer>();
 
             services.AddSingleton<IEventPublisher, EventPublish>();
             services.AddSingleton<IConnectionMultiplexer>(

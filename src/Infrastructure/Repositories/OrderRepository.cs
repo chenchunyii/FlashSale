@@ -4,6 +4,8 @@ using Dapper;
 using FlashSale.Domain.Entities;
 using FlashSale.Domain.Repositories;
 using FlashSale.Domain.Models;
+using MySqlConnector;
+using FlashSale.Domain.Enums;
 
 namespace FlashSale.Infrastructure.Repositories
 {
@@ -19,7 +21,7 @@ namespace FlashSale.Infrastructure.Repositories
             _conn = conn;
         }
 
-        public async Task<long?> CreateFlashSaleOrderAsync(OrderEntity entity, CancellationToken ct)
+        public async Task<CreateOrderResultEnum> CreateFlashSaleOrderAsync(OrderEntity entity, CancellationToken ct)
         {
             if (_conn.State != ConnectionState.Open) await _conn.OpenAsync(ct);
 
@@ -29,13 +31,19 @@ namespace FlashSale.Infrastructure.Repositories
             if (!isDecreased)
             {
                 await transaction.RollbackAsync();
-                return null;
+                return CreateOrderResultEnum.OutOfStock;
             }
 
-            long orderId = await InsertAsync(entity, transaction, ct);
+            var result = await InsertAsync(entity, transaction, ct);
+
+            if (result == CreateOrderResultEnum.Duplicate)
+            {
+                await transaction.RollbackAsync();
+                return result;
+            }
 
             await transaction.CommitAsync();
-            return orderId;
+            return result;
         }
 
         public async Task<FlashSaleDetail> GetOrderDetailAsync
@@ -73,7 +81,8 @@ namespace FlashSale.Infrastructure.Repositories
             return await _conn.QuerySingleAsync<FlashSaleDetail>(command);
         }
 
-        private async Task<long> InsertAsync(
+        private async Task<CreateOrderResultEnum> InsertAsync
+        (
             OrderEntity entity,
             IDbTransaction transaction,
             CancellationToken ct
@@ -82,9 +91,9 @@ namespace FlashSale.Infrastructure.Repositories
             var sql =
                     """
                         INSERT INTO
-                            orders (user_id, product_id, quantity, price, status)
+                            orders (user_id, product_id, quantity, price, status, event_id)
                         SELECT
-                            @UserId, id, @Quantity, price, @Status
+                            @UserId, id, @Quantity, price, @Status, @EventId
                         FROM 
                             products
                         WHERE
@@ -100,9 +109,19 @@ namespace FlashSale.Infrastructure.Repositories
             parameters.Add("ProductId", entity.ProductId);
             parameters.Add("Quantity", entity.Quantity);
             parameters.Add("Status", entity.Status);
+            parameters.Add("EventId", entity.EventId);
 
-            var command = new CommandDefinition(sql, parameters, transaction: transaction, cancellationToken: ct);
-            return await _conn.ExecuteScalarAsync<long>(command);
+            try
+            {
+                var command = new CommandDefinition(sql, parameters, transaction: transaction, cancellationToken: ct);
+                await _conn.ExecuteScalarAsync<long>(command);
+
+                return CreateOrderResultEnum.Created;
+            }
+            catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+            {
+                return CreateOrderResultEnum.Duplicate;
+            }
         }
 
         private async Task<bool> TryDecreaseStockAsync

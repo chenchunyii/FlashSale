@@ -4,7 +4,7 @@ namespace FlashSale.Infrastructure
     {
         public string BootstrapServers { get; set; } = null!;
         public KafkaTopic Topics { get; set; } = new();
-        public string ConsumerGroupId { get; set; } = null!;
+        public string GroupId { get; set; } = null!;
         public const string SectionName = "KafkaConsumerSettings";
     }
 }
