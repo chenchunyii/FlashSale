@@ -29,22 +29,30 @@ namespace FlashSale.Infrastructure.Messages
 
         protected override async Task ExecuteAsync(CancellationToken ct)
         {
-            await Task.Yield();
+            var consumerCount = _options.Value.ConsumerCount.OrderCreated;
+            var tasks = Enumerable.Range(0, consumerCount)
+                    .Select(i => Task.Run(() => RunConsumerLoopAsync(i, ct), ct));
 
+            await Task.WhenAll(tasks);
+        }
+
+        private async Task RunConsumerLoopAsync(int index, CancellationToken ct)
+        {
             var config = new ConsumerConfig()
             {
                 BootstrapServers = _options.Value.BootstrapServers,
                 GroupId = _options.Value.GroupId,
                 EnableAutoCommit = false,
-                AutoOffsetReset = AutoOffsetReset.Earliest
+                AutoOffsetReset = AutoOffsetReset.Earliest,
+                ClientId = $"{_options.Value.GroupId}-{index}"
             };
 
             using var consumer = new ConsumerBuilder<string, string>(config)
-                .SetErrorHandler((_, e) => _logger.LogError("KafkaConsumerSettings 錯誤：{Reason}", e.Reason))
+                .SetErrorHandler((_, e) => _logger.LogError("KafkaConsumerSettings 分區[c-{Index}] 錯誤：{Reason}", index, e.Reason))
                 .SetPartitionsAssignedHandler((_, ps) =>
-                    _logger.LogInformation("分配到分區：{P}", string.Join(", ", ps)))
+                    _logger.LogInformation("分配到分區[c-{Index}]：{P}", index, string.Join(", ", ps)))
                 .SetPartitionsRevokedHandler((_, ps) =>
-                    _logger.LogInformation("分區被收回：{P}", string.Join(", ", ps)))
+                    _logger.LogInformation("分區[c-{Index}]被收回：{P}", index, string.Join(", ", ps)))
                 .Build();
 
             consumer.Subscribe(_options.Value.Topics.OrderCreated);
@@ -61,7 +69,7 @@ namespace FlashSale.Infrastructure.Messages
                     }
                     catch (ConsumeException ex) when (!ex.Error.IsFatal)
                     {
-                        _logger.LogError(ex, "讀取失敗");
+                        _logger.LogError(ex, "分區[c-{Index}] 讀取失敗", index);
                         continue;
                     }
 
@@ -71,8 +79,8 @@ namespace FlashSale.Infrastructure.Messages
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
-                        _logger.LogCritical(ex, "訊息處理失敗，已略過 Offset={Offset} Value={Value}",
-                            result.TopicPartitionOffset, result.Message.Value);
+                        _logger.LogCritical(ex, "分區[c-{Index}]訊息處理失敗，已略過 Offset={Offset} Value={Value}",
+                            index, result.TopicPartitionOffset, result.Message.Value);
                     }
 
                     try
@@ -81,13 +89,13 @@ namespace FlashSale.Infrastructure.Messages
                     }
                     catch (KafkaException ex)
                     {
-                        _logger.LogWarning(ex, "Commit 失敗，可能重新消費");
+                        _logger.LogWarning(ex, "分區[c-{Index}] Commit 失敗，可能重新消費", index);
                     }
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.LogCritical(ex, "發生 Kafka Consumer 關機事件以外的錯誤");
+                _logger.LogCritical(ex, "分區[c-{Index}] 發生 Kafka Consumer 關機事件以外的錯誤", index);
             }
             finally
             {

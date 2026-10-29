@@ -35,6 +35,8 @@ namespace FlashSale.Infrastructure
                 .Validate(o => !string.IsNullOrWhiteSpace(o.GroupId), "Kafka:GroupId 未設定")
                 .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.StockCompensation), "Kafka:Topic.StockCompensation 未設定")
                 .Validate(o => !string.IsNullOrWhiteSpace(o.Topics.OrderCreated), "Kafka:Topic.OrderCreated 未設定")
+                .Validate(o => o.ConsumerCount.StockCompensation > 0, "Kafka:ConsumerCount.StockCompensation 分區有誤")
+                .Validate(o => o.ConsumerCount.OrderCreated > 0, "Kafka:ConsumerCount.OrderCreated 分區有誤")
                 .ValidateOnStart();
 
             services.AddHostedService<OrderCreatedConsumer>();

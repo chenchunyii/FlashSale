@@ -6,5 +6,6 @@ namespace FlashSale.Infrastructure
         public KafkaTopic Topics { get; set; } = new();
         public string GroupId { get; set; } = null!;
         public const string SectionName = "KafkaConsumerSettings";
+        public KafkaConsumerCount ConsumerCount { get; set; } = new();
     }
 }
